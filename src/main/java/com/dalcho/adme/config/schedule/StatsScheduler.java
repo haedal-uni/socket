@@ -27,8 +27,9 @@ public class StatsScheduler {
         log.info("[stats scheduler] 스케줄러 실행");
         try{
             LocalDate now = LocalDate.now();
-            Long totalLoginUser = Optional.ofNullable(redisTemplate.opsForSet().size(now.minusDays(1) + "-LoginUser")).orElse(0L);
-            Long totalChatUser = Optional.ofNullable(redisTemplate.opsForSet().size(now.minusDays(1) + "-ChatUser")).orElse(0L);
+            LocalDate yesterday = now.minusDays(1);
+            Long totalLoginUser = Optional.ofNullable(redisTemplate.opsForSet().size(yesterday.getDayOfMonth() + "-LoginUser")).orElse(0L);
+            Long totalChatUser = Optional.ofNullable(redisTemplate.opsForSet().size(yesterday.getDayOfMonth() + "-ChatUser")).orElse(0L);
             double participationRate = 0;
             if(totalLoginUser>0){
                 participationRate = ((double) totalChatUser / totalLoginUser) * 100;
@@ -40,8 +41,8 @@ public class StatsScheduler {
                     .participationRate(participationRate)
                     .build();
             repository.save(stats);
-            redisService.deleteLoginUserCount(now.minusDays(1) + "-LoginUser");
-            redisService.deleteChatUserCount(now.minusDays(1) + "-ChatUser");
+            redisService.deleteLoginUserCount(yesterday.getDayOfMonth() + "-LoginUser");
+            redisService.deleteChatUserCount(yesterday.getDayOfMonth() + "-ChatUser");
             log.info("성공적으로 통계 저장 완료. 날짜: {}", stats.getStatDate());
         }catch (Exception e){
             log.error("일일 통계 계산 중 오류 발생 ", e);
